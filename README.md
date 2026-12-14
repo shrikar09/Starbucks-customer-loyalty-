@@ -4,6 +4,8 @@ This repository contains an MSc analysis notebook on customer loyalty and a comp
 
 ## Loyalty Offer Simulator
 
+[Open the live demo](https://loyalty-offer-simulator.vercel.app/)
+
 [Open the app source](docs/index.html). Set the audience size, repeat-purchase rates with and without an offer, contribution per sale and campaign costs. The calculator estimates additional repeat purchases, net incremental contribution and the purchase rate needed to break even.
 
 The app uses illustrative inputs and deterministic calculations. The notebook’s model is separate from the calculator. Use a randomised holdout to estimate campaign uplift before using the simulator to make decisions.
