@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loyalty Offer Simulator</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f7f3eb;color:#28251f;font:16px/1.55 system-ui,sans-serif}main{max-width:64rem;margin:auto;padding:1.4rem}header{padding:1.5rem 0}h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.1;margin:.4rem 0}h2{margin:0 0 .8rem}.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}section{background:white;border:1px solid #ded4c5;border-radius:1rem;padding:1.25rem}label{display:block;margin:.6rem 0}input{display:block;width:100%;padding:.5rem;border:1px solid #827a70;border-radius:.4rem;font:inherit}button{background:#255843;color:white;padding:.6rem 1rem;border:0;border-radius:.4rem;font:inherit;cursor:pointer}dl{display:grid;grid-template-columns:1fr auto;gap:.7rem}dd{margin:0;font-weight:700}.net{font-size:1.6rem;color:#255843}
+</style></head><body><main><header><h1>Loyalty Offer Simulator</h1><p>Estimate the break-even uplift for a repeat-purchase offer.</p></header>
+<div class="grid"><section><h2>Campaign assumptions</h2><p>Starting values are illustrative.</p><form id="campaign">
+<label>Customers reached<input name="audience" type="number" min="1" max="10000000" step="1" value="1000" required></label>
+<label>Repeat-purchase rate without offer (%)<input name="baseline" type="number" min="0" max="100" step=".1" value="20" required></label>
+<label>Repeat-purchase rate with offer (%)<input name="offer" type="number" min="0" max="100" step=".1" value="26" required></label>
+<label>Contribution per repeat purchase before offer (£)<input name="margin" type="number" min="0" step=".01" max="10000" value="8" required></label>
+<label>Offer cost per redemption (£)<input name="discount" type="number" min="0" step=".01" max="10000" value="1.50" required></label>
+<label>Fixed campaign cost (£)<input name="fixed" type="number" min="0" step=".01" max="10000000" value="60" required></label>
+<button>Evaluate offer</button></form></section>
+<section><h2>Expected campaign economics</h2><div id="result" aria-live="polite"></div><p>The estimate assumes one purchase per returning customer and that every returning customer in the offer group redeems it. Test uplift with a randomly assigned holdout before relying on it.</p></section></div></main>
+<script>
+function evaluate(audience, baseline, offer, margin, discount, fixed) {
+  const incremental = audience * (offer - baseline) / 100;
+  const spend = audience * offer / 100 * discount + fixed;
+  const net = incremental * margin - spend;
+  const threshold = margin > discount ?
+    (baseline * margin + 100 * fixed / audience) / (margin - discount) : null;
+  return { incremental, spend, net, threshold };
+}
+const form = document.querySelector("#campaign");
+const result = document.querySelector("#result");
+function render() {
+  const fields = ["audience", "baseline", "offer", "margin", "discount", "fixed"];
+  const values = fields.map(name => form.elements[name].valueAsNumber);
+  const { incremental, spend, net, threshold } = evaluate(...values);
+  const pounds = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+  const entryList = document.createElement("dl");
+  const rows = [
+    ["Additional repeat purchases", incremental.toFixed(1)],
+    ["Offer and campaign costs", pounds.format(spend)],
+    ["Net incremental contribution", pounds.format(net)],
+    ["Break-even purchase rate", threshold === null || threshold > 100 ? "No feasible uplift" : threshold.toFixed(1) + "%"]
+  ];
+  rows.forEach(([title, value], i) => {
+    const term = document.createElement("dt");
+    const detail = document.createElement("dd");
+    term.textContent = title;
+    detail.textContent = value;
+    if (i === 2) detail.className = "net";
+    entryList.append(term, detail);
+  });
+  result.replaceChildren(entryList);
+}
+form.addEventListener("submit", event => { event.preventDefault(); render(); });
+render();
+</script></body></html>
